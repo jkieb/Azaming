@@ -1,12 +1,14 @@
 {
  "place": "Wien",
  "timezone": "Europe/Vienna",
- "updatedAt": "2026-11-01T09:43:18.946Z",
+ "updatedAt": "2026-12-01T03:02:05.557Z",
  "months": [
   "wien-2026-08",
   "wien-2026-09",
   "wien-2026-10",
   "wien-2026-11",
-  "wien-2026-12"
+  "wien-2026-12",
+  "wien-2027-01",
+  "wien-2027-02"
  ]
 }
