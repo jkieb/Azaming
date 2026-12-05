@@ -24,8 +24,9 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION).then((cache) =>
-      // Individually, so a missing audio file does not fail the whole install.
-      Promise.allSettled(SHELL.map((url) => cache.add(url))),
+      // Reload the shell from the server so a new worker cannot store files
+      // left in the browser's HTTP cache by the previous version.
+      Promise.allSettled(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })))),
     ),
   );
   self.skipWaiting();
