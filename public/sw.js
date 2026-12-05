@@ -8,13 +8,14 @@
 // Bump on every change to a shell file. The shell is served cache-first, so an
 // unchanged version means a display that is already running keeps the app.js it
 // cached on its first visit and never sees a fix.
-const VERSION = 'azaming-v6';
+const VERSION = 'azaming-v7';
 
 const SHELL = [
   './',
   'index.html',
   'styles.css',
   'app.js',
+  'audio/player.js',
   'manifest.webmanifest',
   'audio/adhan.mp3',
   'audio/adhan-fajr.mp3',

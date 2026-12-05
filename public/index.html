@@ -6,7 +6,7 @@
     <title>Azaming — Gebetszeiten Wien</title>
     <meta name="description" content="Gebetszeiten für Wien nach IGGÖ, mit Azan zur Gebetszeit." />
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#0b1a20" />
+    <meta name="theme-color" content="#122722" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -25,58 +25,31 @@
         <p>Gebetszeiten für Wien nach IGGÖ</p>
         <button id="enable" class="enable" type="button">Azan aktivieren</button>
         <p class="gate-note">
-          Browser erlauben Ton erst nach einem Klick. Danach merkt sich dieses
-          Display die Freigabe und startet von selbst. Auf iPhone und iPad
-          verlangt Safari nach jedem Neuladen erneut eine Berührung — dort
-          bitte die automatische Sperre ausschalten und den Ton nicht
-          stummschalten.
+          Falls der Browser den Ton nach dem Neuladen blockiert, wähle „Ton freigeben“.
         </p>
       </div>
     </div>
 
     <main id="app" class="app" hidden>
-      <!--
-        The one fault nobody can be expected to infer from silence: sound is
-        blocked and no adhan will be heard. Readable across the room, and a
-        touch anywhere on it puts the sound back.
-      -->
-      <button id="alarm" class="alarm" type="button" hidden>
-        Kein Ton — bitte hier tippen, damit der Azan wieder spielt
-      </button>
-
-      <header class="head">
-        <div id="clock" class="clock">--:--</div>
-        <div class="dates">
-          <span id="date" class="date"></span>
-          <span class="dot" aria-hidden="true"></span>
-          <span id="hijri" class="hijri"></span>
+      <header class="masthead">
+        <div class="brand">
+          <svg class="brand-star" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 6 94 50 50 94 6 50Z M18.9 18.9H81.1V81.1H18.9Z" />
+            <circle cx="50" cy="50" r="13" />
+          </svg>
+          <div>
+            <h1>Azaming</h1>
+            <p>Gebetszeiten für Wien</p>
+          </div>
         </div>
+        <button id="settings-toggle" class="btn" type="button" aria-expanded="false" aria-controls="settings">
+          Einstellungen
+        </button>
       </header>
 
-      <!-- Arch-topped like a mihrab: the one panel meant to be read from the door. -->
-      <section class="hero" aria-live="polite">
-        <svg class="hero-star" viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M50 6 94 50 50 94 6 50Z M18.9 18.9H81.1V81.1H18.9Z" />
-          <circle cx="50" cy="50" r="13" />
-        </svg>
-        <div class="next-label">Nächstes Gebet</div>
-        <div id="next-name" class="next-name">—</div>
-        <div class="next-when">
-          <span id="next-at" class="next-at"></span>
-          <span id="countdown" class="countdown">--</span>
-        </div>
-      </section>
-
-      <section id="times" class="times" aria-label="Gebetszeiten heute"></section>
-
-      <footer class="foot">
-        <div id="status" class="status"></div>
-        <div class="controls">
-          <button id="settings-toggle" class="btn" type="button" aria-expanded="false">
-            Einstellungen
-          </button>
-        </div>
-      </footer>
+      <button id="alarm" class="alarm" type="button" hidden>
+        Ton freigeben
+      </button>
 
       <div id="settings" class="settings" hidden>
         <fieldset>
@@ -108,6 +81,43 @@
           <ol id="log" class="log"></ol>
         </fieldset>
       </div>
+
+      <div class="display">
+        <section class="head" aria-label="Wiener Ortszeit">
+          <div class="dial">
+            <span class="dial-label">Wiener Ortszeit</span>
+            <time id="clock" class="clock">--:--</time>
+            <div class="dates">
+              <span id="date" class="date"></span>
+              <span id="hijri" class="hijri"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="hero" aria-label="Nächstes Gebet" aria-live="polite">
+          <div class="arch">
+            <svg class="hero-star" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M50 6 94 50 50 94 6 50Z M18.9 18.9H81.1V81.1H18.9Z" />
+              <circle cx="50" cy="50" r="13" />
+            </svg>
+            <div class="next-label">Nächstes Gebet</div>
+            <div id="next-name" class="next-name">—</div>
+            <div class="next-when">
+              <span id="next-at" class="next-at"></span>
+              <span id="countdown" class="countdown">--</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="schedule" aria-labelledby="schedule-title">
+        <h2 id="schedule-title">Gebetszeiten heute</h2>
+        <div id="times" class="times"></div>
+      </section>
+
+      <footer class="foot">
+        <div id="status" class="status"></div>
+      </footer>
     </main>
 
     <script type="module" src="app.js"></script>

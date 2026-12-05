@@ -10,14 +10,14 @@ in the repository is what ships.
 
 Built for a browser tab left open on a wall display. Browsers want one gesture
 before a page may ever make a sound, so the display shows an **Azan aktivieren**
-gate on the day it is set up — and remembers the answer, so every reload after
-that starts itself. On a phone with the screen locked no web app can play a full
-adhan; that needs a native wrapper, which this is not.
+gate on the day it is set up and remembers the choice. If the browser blocks
+sound after a reload, choose **Ton freigeben**. The app unlocks the player with
+a silent clip. The recording starts at a prayer time or via **Probe abspielen**.
 
 - Clock (hours and minutes), Gregorian and Hijri date, the day's six times,
   and the next prayer with its time and the minutes left
-- Calm dark theme on a faint eight-pointed star lattice, as in mosque
-  tilework, with the next prayer in an arch-topped panel
+- An enamel-style Vienna clock face, brass and dark green details, an
+  eight-pointed lattice, and an arch showing the next prayer
 - Adhan at each prayer, per-prayer on/off, volume, and a test play in the
   settings
 - Screen Wake Lock so the display does not sleep
@@ -40,8 +40,8 @@ quiet, and each is covered by `npm run smoke`:
   `localStorage`: an armed display starts itself and takes the audio permission
   again unprompted. Whether that succeeds is the browser's call — Chrome grants
   it to a page that plays sound day after day, and an installed app has it
-  outright, but **iOS grants it to nobody** (see below). If it is refused, a red
-  banner across the screen asks for a touch — anywhere on the page is enough.
+  outright, but **iOS grants it to nobody** (see below). If it is refused, the display
+  shows a **Ton freigeben** button.
 - **Playback goes through an `<audio>` element first, Web Audio second.** That
   is the opposite of where this started, for three reasons. `decodeAudioData`
   holds the recording as uncompressed PCM for as long as the page lives — three
@@ -111,7 +111,7 @@ override most of the above:
   near-silent `<audio>` element instead, since what iOS keeps alive is a media
   session — but the reliable answer is to stop the screen from locking at all.
 - **There is no unattended autoplay to earn.** iOS has no engagement-based
-  grant, so after a reload the banner comes up and someone has to touch it once.
+  grant. If sound is blocked after a reload, choose **Ton freigeben**.
 
 Settings that matter on the device, in order:
 
@@ -134,9 +134,8 @@ than leaving it to be inferred from a missed prayer. In order of what to check:
 
 0. **Open *Einstellungen → Verlauf* first.** It names the cause outright, and
    the four entries below are the four things it can say.
-1. **The red banner is up.** No sound would come out. Touching the page re-arms
-   both output paths; if it stays up, the browser is refusing audio for this
-   site and the site's sound permission needs to be set to *allow*.
+1. **Ton freigeben is visible.** The button tries both audio output paths. If
+   the message persists, check the browser's sound permissions for Azaming.
 2. **"Bildschirmsperre aktiv".** The screen is free to sleep, and a sleeping
    screen means missed prayers. On iOS: Low Power Mode off, on the charger,
    auto-lock *Nie*.
@@ -177,17 +176,15 @@ https://www.derislam.at/service/einheitliche-gebetszeiten/gebetszeiten/?location
 eisenstadt and st-poelten. Times are local Vienna wall-clock and already
 account for daylight saving.
 
-The IGGÖ publishes them as *Einheitliche Islamische Gebetszeiten*, computed to
-the criteria of the international congress on unifying prayer times (Istanbul,
-26–27 Sept 2021). Their method page lists the offsets applied: Shuruq +7 min,
-Dhuhr +5 min, Maghrib +7 min, Fajr and Isha +0. So these are *not* the raw
-astronomical times other apps show.
+The [IGGÖ method](https://www.derislam.at/service/einheitliche-gebetszeiten/islamischer-kalender-gebetszeiten/)
+uses solar depression angles of 18° for Fajr and 16° for Isha, solar noon plus
+five minutes for Dhuhr, and shadow length for Asr. It also specifies local
+safety margins and a summer estimation rule for Fajr and Isha.
 
-The page has a month selector but **no year**: it always shows the current
-year, and for months it has no data for it prints "Keine Gebetszeiten für diesen
-Zeitraum verfügbar". The fetch script therefore checks every row's weekday
-against the year it asked for, and skips (rather than mis-files) a month that
-is not published yet — normally next January, until it is January.
+The public page has a month selector without a year parameter. The fetch
+script checks the weekday on every row against the year it expects. It skips
+future months when the site supplies no data or supplies dates for a different
+year.
 
 The earlier source, a Directus API at `directus.derislam.at`, no longer exists
 (its hostname stopped resolving in DNS), which is what broke the November 2026
@@ -196,9 +193,8 @@ refresh.
 ### The monthly job
 
 `.github/workflows/update-times.yml` runs on the 1st of each month and commits
-to `public/data/`. It fetches **three months ahead**, not the current one — a
-failed run then costs buffer instead of availability, and there is time to fix
-the cause before the app notices.
+to `public/data/`. It fetches a three-month window starting with the current
+month. Existing future data supplies a buffer when a run fails.
 
 Nothing is written unless it validates: a complete month, no duplicate dates,
 and times in ascending order within each day. If validation fails the existing
@@ -238,7 +234,17 @@ loading the same page in a real Chromium.
 
 `public/data/index.json` lists the months currently on disk.
 
-## Scripts
+## Development
+
+Run `npm install` and `npm run serve` to preview the app on port 3000.
+The GitHub Codespaces configuration installs dependencies and forwards the
+same port. To run browser tests in a fresh container, install Chromium once
+with `npx playwright install --with-deps chromium`.
+
+- `public/app.js` handles Vienna time, the prayer schedule, and the controls.
+- `public/audio/player.js` handles audio permission, playback, and recovery.
+- `public/data/` holds validated IGGÖ tables. Fetching and tests live in
+  `scripts/`.
 
 | Command | Purpose |
 | --- | --- |

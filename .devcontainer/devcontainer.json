@@ -1,0 +1,9 @@
+{
+  "name": "Azaming",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "postCreateCommand": "npm install --no-audit --no-fund",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Azaming preview" }
+  }
+}

@@ -71,6 +71,7 @@ const spy = () => {
   window.__starts = [];
   window.__contexts = [];
   window.__elementPlays = 0;
+  window.__recordingAttempts = 0;
   window.__decodes = 0;
 
   const Real = window.AudioContext;
@@ -103,8 +104,11 @@ const spy = () => {
 
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function patched(...args) {
-    // Arming an element plays it silently; only an audible play is a prayer.
-    if (this.volume > 0) window.__elementPlays += 1;
+    // Neither the silent unlock WAV nor the keep-alive is an adhan.
+    if (this.src.endsWith('.mp3')) {
+      window.__recordingAttempts += 1;
+      if (!this.muted && this.volume > 0) window.__elementPlays += 1;
+    }
     return play.apply(this, args);
   };
 };
@@ -263,6 +267,34 @@ check('next prayer after midnight is Fadjr', (await page.textContent('#next-name
 check('no uncaught page errors', errors.length === 0, errors.join('; '));
 await context.close();
 
+// Settings and activation must stay quiet even when the element's volume is
+// fixed at 1, as on older iPads and iPhones.
+{
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const p = await c.newPage();
+  await p.addInitScript(spy);
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { get: () => 'iPad' });
+    Object.defineProperty(HTMLMediaElement.prototype, 'volume', { get: () => 1, set: () => {} });
+  });
+  await p.clock.install({ time: new Date('2026-08-01T10:00:00Z') });
+  await p.goto(base);
+  await p.getByRole('button', { name: 'Azan aktivieren' }).tap();
+  await p.waitForFunction(() => document.getElementById('clock').textContent === '12:00');
+  await p.getByRole('button', { name: 'Einstellungen' }).tap();
+  await p.locator('#volume').press('ArrowLeft');
+  await p.locator('#prayer-toggles input').first().tap();
+  await p.locator('#clock').tap();
+  await settle(p, 1);
+  check('activation and ordinary touch or keyboard input never start the recording',
+    (await p.evaluate(() => window.__recordingAttempts)) === 0);
+
+  await p.getByRole('button', { name: 'Probe abspielen' }).tap();
+  await p.waitForFunction(() => document.getElementById('status').textContent.includes('Azan zuletzt'));
+  check('the explicit sound preview still starts one recording', (await audible(p)) === 1);
+  await c.close();
+}
+
 // ---------------------------------------------------------------- late tick
 {
   // A hidden tab is throttled to about one timer a minute and a sleeping
@@ -339,6 +371,8 @@ await context.close();
   await p.clock.runFor(6000);
   check('suspended context still highlights the prayer', await fired(p, 2));
   check('a suspended context still produces an audible adhan', (await audible(p)) === 1);
+  // The media element can start before the context's asynchronous resume.
+  await settle(p, 1);
   check('and is running again afterwards', (await p.evaluate(() => window.__ctx.state)) === 'running');
   await c.close();
 }
