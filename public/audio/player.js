@@ -41,9 +41,15 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
     silentUrl: null,
     keepAlive: null,
     keepAliveEl: null,
-    starting: false,
-    playing: null,
-    viaElement: false,
+    playback: null,
+
+    get previewing() {
+      return this.playback?.preview === true;
+    },
+
+    get prayerPlaying() {
+      return this.playback?.preview === false;
+    },
 
     /** Last audio-clock reading and how many ticks it has failed to advance. */
     clock: -1,
@@ -121,7 +127,7 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
      * devices where setting the element's volume has no effect.
      */
     async armElement() {
-      if (this.elementArmed || this.armingElement || this.starting) return;
+      if (this.elementArmed || this.armingElement || this.playback) return;
       this.armingElement = true;
       this.silentUrl ??= quietWavUrl(0);
       this.element.src = this.silentUrl;
@@ -243,20 +249,29 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
      * whichever path still works. The element goes first; Web Audio is what
      * catches the case where the element is refused.
      */
-    async play(kind, volume) {
-      if (this.starting) return false;
-      this.starting = true;
+    async play(kind, volume, { preview = false, onEnd } = {}) {
+      // When a prayer becomes due it takes priority over an ongoing preview.
+      if (preview && this.prayerPlaying) return false;
+      this.stop();
+      const playback = { preview, onEnd, source: null };
+      this.playback = playback;
+      let started = false;
       try {
-        this.stop();
-        const started = (await this.playElement(kind, volume)) || (await this.playBuffer(kind, volume));
+        started = await this.playElement(kind, volume, playback);
+        if (!started && this.playback === playback) {
+          started = await this.playBuffer(kind, volume, playback);
+        }
+        if (this.playback !== playback) return false;
         if (started) onPlayed();
         return started;
+      } catch {
+        return false;
       } finally {
-        this.starting = false;
+        if (!started) this.finish(playback);
       }
     },
 
-    async playElement(kind, volume) {
+    async playElement(kind, volume, playback) {
       const key = this.available[kind] ? kind : 'normal';
       if (!this.available[key]) return false;
       const el = this.element;
@@ -266,38 +281,39 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
         else el.currentTime = 0;
         el.muted = volume === 0;
         el.volume = volume;
+        playback.source = el;
         await el.play();
+        if (this.playback !== playback) return false;
         this.elementArmed = true;
-        this.playing = el;
-        this.viaElement = true;
+        el.onended = () => this.finish(playback);
         return true;
       } catch (error) {
-        if (error.name === 'NotAllowedError') this.elementArmed = false;
+        if (this.playback === playback && error.name === 'NotAllowedError') this.elementArmed = false;
         return false;
       }
     },
 
-    async playBuffer(kind, volume) {
+    async playBuffer(kind, volume, playback) {
       // A blocked resume() can stay pending until the next gesture. The
       // scheduler retries on the next tick within the prayer's catch-up window.
       if (!this.ctx || !this.live()) return false;
 
+      const buffer = await this.ensureBuffer(kind);
+      if (this.playback !== playback || !this.live()) return false;
       const gain = this.ctx.createGain();
       gain.gain.value = volume;
       gain.connect(this.ctx.destination);
-      this.viaElement = false;
 
-      const buffer = await this.ensureBuffer(kind);
-      if (!buffer) {
-        this.playing = this.chime(gain);
-        return true;
+      if (buffer) {
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.start();
+        playback.source = source;
+      } else {
+        playback.source = this.chime(gain);
       }
-
-      const source = this.ctx.createBufferSource();
-      source.buffer = buffer;
-      source.connect(gain);
-      source.start();
-      this.playing = source;
+      playback.source.onended = () => this.finish(playback);
       return true;
     },
 
@@ -326,14 +342,28 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
       return osc;
     },
 
+    finish(playback) {
+      if (this.playback !== playback) return;
+      this.playback = null;
+      if (playback.source) playback.source.onended = null;
+      playback.onEnd?.();
+    },
+
+    stopPreview() {
+      if (this.previewing) this.stop();
+    },
+
     stop() {
+      const playback = this.playback;
+      if (!playback) return;
+      const { source } = playback;
+      this.finish(playback);
       try {
-        if (this.viaElement) this.playing?.pause();
-        else this.playing?.stop();
+        if (source === this.element) source.pause();
+        else source?.stop();
       } catch {
         // Already finished - nothing to stop.
       }
-      this.playing = null;
     },
   };
 }

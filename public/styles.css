@@ -1,5 +1,4 @@
-/* The dial takes its proportions from a clock face. The geometric lattice
-   frames it and the arch, leaving the times on plain, high-contrast surfaces. */
+/* Fine stippling frames the dial and the arch. */
 :root {
   color-scheme: dark;
   --bg: #0c1a17;
@@ -17,7 +16,7 @@
   --shadow: 0 18px 35px #06120e70;
   --serif: Baskerville, Georgia, "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke-linejoin='round'%3E%3Cpath d='M170.7 170.7L120.7 150.0L100.0 200.0M100.0 200.0L79.3 150.0L29.3 170.7M29.3 170.7L50.0 120.7L-0.0 100.0M-0.0 100.0L50.0 79.3L29.3 29.3M29.3 29.3L79.3 50.0L100.0 0.0M100.0 0.0L120.7 50.0L170.7 29.3M170.7 29.3L150.0 79.3L200.0 100.0M200.0 100.0L150.0 120.7L170.7 170.7M29.3 29.3L-0.0 17.2L-29.3 29.3M-29.3 29.3L-17.2 0.0L-29.3 -29.3M-29.3 -29.3L0.0 -17.2L29.3 -29.3M29.3 -29.3L17.2 -0.0L29.3 29.3M229.3 29.3L200.0 17.2L170.7 29.3M170.7 29.3L182.8 -0.0L170.7 -29.3M170.7 -29.3L200.0 -17.2L229.3 -29.3M229.3 -29.3L217.2 -0.0L229.3 29.3M29.3 229.3L-0.0 217.2L-29.3 229.3M-29.3 229.3L-17.2 200.0L-29.3 170.7M-29.3 170.7L0.0 182.8L29.3 170.7M29.3 170.7L17.2 200.0L29.3 229.3M229.3 229.3L200.0 217.2L170.7 229.3M170.7 229.3L182.8 200.0L170.7 170.7M170.7 170.7L200.0 182.8L229.3 170.7M229.3 170.7L217.2 200.0L229.3 229.3' stroke='rgba(217,184,114,0.16)' stroke-width='7'/%3E%3Cpath d='M170.7 170.7L120.7 150.0L100.0 200.0M100.0 200.0L79.3 150.0L29.3 170.7M29.3 170.7L50.0 120.7L-0.0 100.0M-0.0 100.0L50.0 79.3L29.3 29.3M29.3 29.3L79.3 50.0L100.0 0.0M100.0 0.0L120.7 50.0L170.7 29.3M170.7 29.3L150.0 79.3L200.0 100.0M200.0 100.0L150.0 120.7L170.7 170.7M29.3 29.3L-0.0 17.2L-29.3 29.3M-29.3 29.3L-17.2 0.0L-29.3 -29.3M-29.3 -29.3L0.0 -17.2L29.3 -29.3M29.3 -29.3L17.2 -0.0L29.3 29.3M229.3 29.3L200.0 17.2L170.7 29.3M170.7 29.3L182.8 -0.0L170.7 -29.3M170.7 -29.3L200.0 -17.2L229.3 -29.3M229.3 -29.3L217.2 -0.0L229.3 29.3M29.3 229.3L-0.0 217.2L-29.3 229.3M-29.3 229.3L-17.2 200.0L-29.3 170.7M-29.3 170.7L0.0 182.8L29.3 170.7M29.3 170.7L17.2 200.0L29.3 229.3M229.3 229.3L200.0 217.2L170.7 229.3M170.7 229.3L182.8 200.0L170.7 170.7M170.7 170.7L200.0 182.8L229.3 170.7M229.3 170.7L217.2 200.0L229.3 229.3' stroke='%230b1a20' stroke-width='3.5'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern: radial-gradient(circle at center, #dfc28b20 0.65px, transparent 1px);
 }
 
 * {
@@ -74,14 +73,10 @@ button {
   gap: 0.8rem;
 }
 
-.brand-star, .gate-star, .hero-star {
+.brand-rosette, .gate-rosette, .hero-rosette {
   display: block;
   width: 2.8rem;
   height: 2.8rem;
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 2.6;
-  stroke-linejoin: round;
 }
 
 .brand h1, .gate h1 {
@@ -123,7 +118,7 @@ button {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--pattern) center / 138px 138px;
+  background: var(--pattern) center / 1rem 1rem;
   opacity: 0.6;
 }
 
@@ -237,7 +232,7 @@ button {
   box-shadow: inset 0 0 0 5px #14272088, inset 0 0 0 6px var(--line);
 }
 
-.hero-star {
+.hero-rosette {
   width: clamp(2.15rem, 4vw, 3.1rem);
   height: auto;
   margin-bottom: 0.85rem;
@@ -369,8 +364,8 @@ button {
   width: 0.25rem;
   height: 0.25rem;
   margin: 0 0.7rem 0.15rem;
+  border-radius: 50%;
   background: var(--gold);
-  transform: rotate(45deg);
   vertical-align: middle;
 }
 
@@ -394,10 +389,21 @@ button {
   font-size: 0.88rem;
 }
 
-.btn:hover,
+.btn:enabled:hover:not(.is-previewing),
 .btn[aria-expanded="true"] {
   border-color: var(--gold);
   background: var(--green-light);
+}
+
+.btn.is-previewing {
+  border-color: var(--brass);
+  background: var(--paper);
+  color: var(--dial-ink);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .enable {
@@ -419,7 +425,7 @@ button {
   min-height: 100vh;
   place-items: center;
   padding: 1.2rem;
-  background: var(--pattern) center / 150px 150px;
+  background: var(--pattern) center / 1rem 1rem;
   text-align: center;
 }
 
@@ -432,7 +438,7 @@ button {
   box-shadow: inset 0 0 0 6px var(--line), var(--shadow);
 }
 
-.gate-star {
+.gate-rosette {
   margin: 0 auto 0.85rem;
 }
 
@@ -553,7 +559,7 @@ input[type="checkbox"] {
 }
 
 @media (max-width: 40rem) {
-  .brand-star {
+  .brand-rosette {
     width: 2.2rem;
     height: 2.2rem;
   }
@@ -587,7 +593,7 @@ input[type="checkbox"] {
     padding: 0.9rem 0.65rem 0.55rem;
   }
 
-  .hero-star {
+  .hero-rosette {
     margin-bottom: 0.3rem;
   }
 
@@ -605,7 +611,7 @@ input[type="checkbox"] {
     gap: 0.5rem;
   }
 
-  .brand-star {
+  .brand-rosette {
     width: 1.9rem;
     height: 1.9rem;
   }

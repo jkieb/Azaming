@@ -13,11 +13,12 @@ before a page may ever make a sound, so the display shows an **Azan aktivieren**
 gate on the day it is set up and remembers the choice. If the browser blocks
 sound after a reload, choose **Ton freigeben**. The app unlocks the player with
 a silent clip. The recording starts at a prayer time or via **Probe abspielen**.
+Choose **Probe abbrechen** to stop the preview.
 
 - Clock (hours and minutes), Gregorian and Hijri date, the day's six times,
   and the next prayer with its time and the minutes left
 - An enamel-style Vienna clock face, brass and dark green details, an
-  eight-pointed lattice, and an arch showing the next prayer
+  eight-petal rosette, and an arch showing the next prayer
 - Adhan at each prayer, per-prayer on/off, volume, and a test play in the
   settings
 - Screen Wake Lock so the display does not sleep

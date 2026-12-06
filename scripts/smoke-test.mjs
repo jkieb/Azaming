@@ -21,6 +21,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
   // Served correctly on purpose: the <audio> fallback path will not touch a
@@ -106,6 +107,7 @@ const spy = () => {
   HTMLMediaElement.prototype.play = function patched(...args) {
     // Neither the silent unlock WAV nor the keep-alive is an adhan.
     if (this.src.endsWith('.mp3')) {
+      window.__recording = this;
       window.__recordingAttempts += 1;
       if (!this.muted && this.volume > 0) window.__elementPlays += 1;
     }
@@ -292,6 +294,44 @@ await context.close();
   await p.getByRole('button', { name: 'Probe abspielen' }).tap();
   await p.waitForFunction(() => document.getElementById('status').textContent.includes('Azan zuletzt'));
   check('the explicit sound preview still starts one recording', (await audible(p)) === 1);
+  await p.getByRole('button', { name: 'Probe abbrechen' }).tap();
+  check('cancel pauses the preview and restores the play button',
+    (await p.evaluate(() => window.__recording.paused)) &&
+    (await p.getByRole('button', { name: 'Probe abspielen' }).isVisible()));
+
+  await p.getByRole('button', { name: 'Probe abspielen' }).tap();
+  await p.waitForFunction(() => window.__recordingAttempts === 2 && !window.__recording.paused);
+  await p.clock.setFixedTime(new Date('2026-08-01T11:06:01Z'));
+  await p.clock.runFor(1100);
+  check('a scheduled prayer takes over while the preview is running',
+    await fired(p, 2) && (await audible(p)) === 3 &&
+    (await p.getByRole('button', { name: 'Probe abspielen' }).isDisabled()));
+  await c.close();
+}
+
+// Web Audio may still be decoding after the listener cancels the preview.
+{
+  const { page: p, context: c } = await open('2026-08-01T10:00:00Z');
+  await p.evaluate(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this.src.endsWith('.mp3')) return Promise.reject(new Error('Use Web Audio'));
+      return play.apply(this, args);
+    };
+    const ctx = window.__ctx;
+    ctx.decodeAudioData = () => new Promise((resolve) => {
+      window.__finishDecode = () => resolve(ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate));
+    });
+  });
+  await p.getByRole('button', { name: 'Einstellungen' }).click();
+  await p.getByRole('button', { name: 'Probe abspielen' }).click();
+  await p.waitForFunction(() => window.__finishDecode);
+  await p.getByRole('button', { name: 'Probe abbrechen' }).click();
+  await p.evaluate(() => window.__finishDecode());
+  await settle(p, 1);
+  check('a cancelled preview stays quiet after decoding finishes',
+    (await p.evaluate(() => window.__starts.every((s) => s.loop))) &&
+    (await p.getByRole('button', { name: 'Probe abspielen' }).isVisible()));
   await c.close();
 }
 

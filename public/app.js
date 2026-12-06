@@ -613,9 +613,15 @@ function playPending(now) {
   const [id, due] = pending.entries().next().value ?? [];
   if (!id || playing) return;
 
+  const slot = slots.get(due.key);
   playing = true;
   audio
-    .play(due.key === 'fajr' ? 'fajr' : 'normal', settings.volume)
+    .play(due.key === 'fajr' ? 'fajr' : 'normal', settings.volume, {
+      onEnd: () => {
+        slot.classList.remove('is-firing');
+        updatePreviewButton();
+      },
+    })
     .then((started) => {
       if (!started) {
         // Left pending and retried on the next tick, but recorded now: this is
@@ -626,22 +632,14 @@ function playPending(now) {
       pending.delete(id);
       fired.add(id);
       logEvent(id, due.key, 'played');
-      highlight(due.key);
+      slot.classList.add('is-firing');
     })
     .catch(() => {})
     .finally(() => {
       playing = false;
       showStatus();
     });
-}
-
-/** Highlight for exactly as long as the adhan is audible, whatever its length. */
-function highlight(key) {
-  const slot = slots.get(key);
-  slot.classList.add('is-firing');
-  const clear = () => slot.classList.remove('is-firing');
-  if (audio.playing) audio.playing.onended = clear;
-  else setTimeout(clear, 5_000);
+  updatePreviewButton();
 }
 
 // ---------------------------------------------------------------- startup
@@ -762,14 +760,23 @@ el('enable').addEventListener('click', () => {
 // better than a page sitting behind a button nobody is there to press.
 if (wasArmed()) boot();
 
+function updatePreviewButton() {
+  const button = el('test');
+  button.textContent = audio.previewing ? 'Probe abbrechen' : 'Probe abspielen';
+  button.classList.toggle('is-previewing', audio.previewing);
+  button.disabled = audio.prayerPlaying;
+}
+
 el('test').addEventListener('click', () => {
-  // The test button is also the check for a blocked context, so it reports.
-  audio.play('normal', settings.volume).then(showStatus);
+  if (audio.previewing) audio.stopPreview();
+  else audio.play('normal', settings.volume, { preview: true, onEnd: updatePreviewButton }).then(showStatus);
+  updatePreviewButton();
 });
 
 el('settings-toggle').addEventListener('click', (event) => {
   const panel = el('settings');
   panel.hidden = !panel.hidden;
+  if (panel.hidden) audio.stopPreview();
   event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
 });
 
