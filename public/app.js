@@ -30,9 +30,6 @@ const SETTINGS_KEY = 'azaming.settings.v1';
 /** Set once the gate has been passed, so a reload never lands back on it. */
 const ARMED_KEY = 'azaming.armed.v1';
 
-/** Remembers the last playback across reloads. */
-const LAST_PLAYED_KEY = 'azaming.lastPlayed.v1';
-
 /** The record of what became of each prayer. See logEvent(). */
 const LOG_KEY = 'azaming.log.v1';
 const LOG_MAX = 30;
@@ -113,7 +110,7 @@ try {
 
 /** date string -> {fajr, sunrise, ...}. Filled from the monthly JSON files. */
 const days = new Map();
-let dataMeta = { place: 'Wien', months: [] };
+let place = 'Wien';
 
 async function loadJson(url) {
   const res = await fetch(url, { cache: 'no-cache' });
@@ -127,7 +124,7 @@ async function loadJson(url) {
  */
 async function loadData() {
   const index = await loadJson('data/index.json');
-  dataMeta = index;
+  place = index.place;
 
   const today = viennaNow().date;
   const slugFor = (iso) => {
@@ -181,18 +178,7 @@ function ensureData(now, force = false) {
 
 // ---------------------------------------------------------------- audio
 
-let lastPlayed = null;
-const audio = createAudioPlayer({ onStatusChange: showStatus, onPlayed: recordPlayback });
-
-function recordPlayback() {
-  const now = viennaNow();
-  lastPlayed = `${now.date} ${two(now.h)}:${two(now.m)}`;
-  try {
-    localStorage.setItem(LAST_PLAYED_KEY, lastPlayed);
-  } catch {
-    // The running session still shows the last playback.
-  }
-}
+const audio = createAudioPlayer({ onStatusChange: showStatus });
 
 /**
  * Tells the OS what is playing, so a lock screen or a media key acts on the
@@ -204,7 +190,7 @@ function describeMedia() {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: 'Azan',
       artist: 'Azaming',
-      album: dataMeta.place ?? 'Wien',
+      album: place ?? 'Wien',
     });
   } catch {
     // Optional decoration; nothing depends on it.
@@ -235,35 +221,17 @@ function saveSettings() {
 
 // ---------------------------------------------------------------- wake lock
 
-/*
- * The wake lock is not a nicety here, it is the difference between a display
- * that announces every prayer and one that announces the evening prayer.
- * A locked screen suspends the page - on iOS entirely - so the prayer passes
- * unnoticed and is then dropped as too old to still be called.
- *
- * Which is why a refused lock may no longer be swallowed. The OS is free to
- * say no - Low Power Mode on iOS does exactly that, quietly - and a display
- * that looks healthy while its screen is about to sleep is the failure this
- * whole file is trying to make impossible.
- */
-
 let wakeLockSentinel = null;
-let wakeLockProblem = null;
 let wakeLockAttempt = 0;
 
 async function applyWakeLock() {
-  if (!('wakeLock' in navigator)) {
-    wakeLockProblem = settings.wakeLock ? 'vom Browser nicht unterstützt' : null;
-    return;
-  }
+  if (!('wakeLock' in navigator)) return;
 
   if (!settings.wakeLock) {
-    wakeLockProblem = null;
     if (wakeLockSentinel) {
       await wakeLockSentinel.release().catch(() => {});
       wakeLockSentinel = null;
     }
-    showStatus();
     return;
   }
 
@@ -272,28 +240,19 @@ async function applyWakeLock() {
   wakeLockAttempt = Date.now();
   try {
     wakeLockSentinel = await navigator.wakeLock.request('screen');
-    wakeLockProblem = null;
     // Released by the OS when the tab is hidden or power gets tight; the retry
     // in render() takes it back rather than leaving the screen free to sleep.
     wakeLockSentinel.addEventListener('release', () => {
       wakeLockSentinel = null;
-      wakeLockProblem = 'vom System aufgehoben';
-      showStatus();
     });
-  } catch (err) {
+  } catch {
     wakeLockSentinel = null;
-    wakeLockProblem =
-      err?.name === 'NotAllowedError' ? 'vom System verweigert (Stromsparmodus?)' : 'nicht möglich';
   }
-  showStatus();
 }
-
-/** True while the screen is demonstrably being held awake. */
-const screenHeld = () => Boolean(wakeLockSentinel);
 
 /** Retried on a slow cadence: a refusal now is often granted after a charge. */
 function retryWakeLock() {
-  if (!settings.wakeLock || screenHeld()) return;
+  if (!settings.wakeLock || wakeLockSentinel) return;
   if (Date.now() - wakeLockAttempt < 30_000) return;
   applyWakeLock();
 }
@@ -439,38 +398,6 @@ function buildSettingsUi() {
     saveSettings();
     applyWakeLock();
   });
-}
-
-/** Updates the status details in the settings panel. */
-function setStatus(parts, kind = '') {
-  const node = el('status');
-  // The spaces between parts are dropped by the flex layout but keep the text
-  // readable as words when copied or read aloud.
-  const spans = [parts]
-    .flat()
-    .filter(Boolean)
-    .map((text) => Object.assign(document.createElement('span'), { textContent: text }));
-  node.replaceChildren(...spans.flatMap((span, i) => (i ? [' ', span] : [span])));
-  node.className = `status${kind ? ` is-${kind}` : ''}`;
-}
-
-const monthName = new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const dayName = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-
-/** "wien-2026-12" -> "Dezember 2026" */
-function formatMonth(slug) {
-  const ym = /(\d{4})-(\d{2})$/.exec(slug ?? '');
-  return ym ? monthName.format(new Date(Date.UTC(+ym[1], +ym[2] - 1, 1))) : 'unbekannt';
-}
-
-/** "2026-08-01 13:06" -> "heute um 13:06" / "gestern um 13:06" / "am 1. August um 13:06" */
-function formatPlayed(stamp) {
-  const [date, time] = String(stamp).split(' ');
-  if (!time) return stamp;
-  const today = viennaNow().date;
-  if (date === today) return `heute um ${time}`;
-  if (nextDate(date) === today) return `gestern um ${time}`;
-  return `am ${dayName.format(new Date(`${date}T12:00:00Z`))} um ${time}`;
 }
 
 /**
@@ -644,56 +571,20 @@ function playPending(now) {
 
 // ---------------------------------------------------------------- startup
 
-/**
- * Everything that can keep the adhan from being heard is reported here, most
- * pressing first. A wall display has nobody watching a console, so a fault that
- * only shows up as silence at the next prayer has to be visible before then.
- */
 function showStatus() {
-  const source = 'Quelle: IGGÖ (derislam.at)';
-  const range = `Zeiten bis ${formatMonth(dataMeta.months?.at(-1))}`;
-
-  // The morning after a silent prayer, this is the only question worth
-  // answering, and it cannot be reconstructed from anything else on screen.
-  const last = lastPlayed ? `Azan zuletzt ${formatPlayed(lastPlayed)}` : 'Azan noch nie gespielt';
-
   const live = audio.live();
   el('alarm').hidden = live;
-
-  if (!live) {
-    setStatus(['Ton ist blockiert — bitte „Ton freigeben“ wählen.', last], 'error');
-    return;
-  }
-  if (dataProblem) {
-    setStatus(dataProblem, 'error');
-    return;
-  }
-  // Only the regular adhan decides whether we are on the stand-in chime; a
-  // missing Fajr recording just means Fajr reuses the regular one, which is
-  // not worth a word on the wall.
-  if (!audio.available.normal) {
-    setStatus('Ersatzton aktiv — keine Azan-Aufnahme in public/audio/.', 'warn');
-    return;
-  }
-
-  // The screen going to sleep is not a cosmetic problem: a suspended page does
-  // not notice a prayer, and by the time it wakes the moment has passed. So a
-  // lock the system refused is said out loud rather than silently accepted.
-  const asleep = settings.wakeLock && !screenHeld();
-  const wake = asleep ? `Bildschirmsperre aktiv — ${wakeLockProblem ?? 'noch nicht aktiv'}` : '';
-
-  setStatus([source, range, wake, last], asleep ? 'warn' : '');
+  const notice = el('notice');
+  const fallback = live && !audio.available.normal ? 'Ersatzton aktiv — keine Azan-Aufnahme vorhanden.' : '';
+  notice.textContent = dataProblem ?? fallback;
+  notice.hidden = !notice.textContent;
+  notice.classList.toggle('is-error', Boolean(dataProblem));
 }
 
 async function start() {
   buildSlots();
   buildSettingsUi();
 
-  try {
-    lastPlayed = localStorage.getItem(LAST_PLAYED_KEY);
-  } catch {
-    // Private mode: the line just reads "noch nie gespielt" until one plays.
-  }
   loadLog();
   renderLog();
 

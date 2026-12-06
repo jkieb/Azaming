@@ -88,17 +88,10 @@ noticed too late, and one the browser refused to play all look identical the
 next morning — and each needs a different fix. Working out which it was cost
 more time here than any of the fixes did, so the display now keeps the answer:
 
-- The status details in *Einstellungen* include **"Azan zuletzt …"**, remembered across reloads.
 - *Einstellungen → Verlauf* lists what became of each prayer the app saw pass:
   `01.08. 13:20  Duhr — verworfen, zu spät bemerkt (14 min zu spät)`. The four
   outcomes are *gespielt*, *stumm geschaltet*, *verworfen* and *Ton war
   blockiert*, and they point at four different causes.
-- A **refused screen wake lock is now reported** rather than swallowed. It used
-  to fail in silence, which is the worst possible way for it to fail: a locked
-  screen suspends the page, so the prayer passes unnoticed and is then dropped
-  as too old to call — while the display looks perfectly healthy. iOS refuses
-  the lock in Low Power Mode without a word, so the status in *Einstellungen* says
-  *"Bildschirmsperre aktiv"* and the app keeps trying to take it back.
 
 ### iPad and iPhone
 
@@ -137,10 +130,10 @@ than leaving it to be inferred from a missed prayer. In order of what to check:
    the four entries below are the four things it can say.
 1. **Ton freigeben is visible.** The button tries both audio output paths. If
    the message persists, check the browser's sound permissions for Azaming.
-2. **"Bildschirmsperre aktiv".** The screen is free to sleep, and a sleeping
-   screen means missed prayers. On iOS: Low Power Mode off, on the charger,
-   auto-lock *Nie*.
-3. **"Keine Daten für …".** The day is not in the loaded months. The app retries
+2. **Check the screen settings.** A sleeping screen can cause missed prayers.
+   On iOS, turn off Low Power Mode, keep the charger connected, and set
+   Auto-Lock to *Nie*.
+3. **"Keine Daten für …" in *Einstellungen*.** The day is not in the loaded months. The app retries
    the fetch every minute and recovers on its own once the month is published.
 4. **A slot says "stumm".** That prayer is switched off under *Einstellungen*.
 

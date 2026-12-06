@@ -1,4 +1,4 @@
-/* Audio output for the wall display. The app supplies the playback and status callbacks. */
+/* Audio output for the wall display. */
 
 /**
  * The keep-alive tone: 60 Hz at roughly -60 dBFS. Browsers count a stream
@@ -29,7 +29,7 @@ const isIOS =
 
 const AUDIO_FILES = { normal: 'audio/adhan.mp3', fajr: 'audio/adhan-fajr.mp3' };
 
-export function createAudioPlayer({ onStatusChange, onPlayed }) {
+export function createAudioPlayer({ onStatusChange }) {
   return {
     ctx: null,
     /** Which recordings exist on the server, decided without downloading them. */
@@ -159,7 +159,7 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
             this.available[key] = res.ok;
           } catch {
             // Offline, or no such recording. Covered by the fallbacks below and
-            // reported in the status bar.
+            // reported in the settings.
           }
         }),
       );
@@ -262,7 +262,6 @@ export function createAudioPlayer({ onStatusChange, onPlayed }) {
           started = await this.playBuffer(kind, volume, playback);
         }
         if (this.playback !== playback) return false;
-        if (started) onPlayed();
         return started;
       } catch {
         return false;

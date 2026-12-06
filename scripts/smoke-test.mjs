@@ -219,12 +219,6 @@ check(
   'the recording is never decoded into memory up front',
   (await page.evaluate(() => window.__decodes)) === 0,
 );
-check(
-  'the status bar records when the adhan last played',
-  (await page.textContent('#status')).includes('Azan zuletzt'),
-  (await page.textContent('#status')).trim(),
-);
-
 /** The lines of the on-screen record of what became of each prayer. */
 const logLines = (p) =>
   p.evaluate(() => [...document.querySelectorAll('#log .log-line')].map((n) => n.textContent));
@@ -256,8 +250,8 @@ check(
 
 check(
   'no stand-in chime warning once a recording is installed',
-  !(await page.textContent('#status')).includes('Ersatzton'),
-  await page.textContent('#status'),
+  await page.isHidden('#notice'),
+  await page.textContent('#notice'),
 );
 
 // Roll past midnight into the next day's data.
@@ -292,7 +286,7 @@ await context.close();
     (await p.evaluate(() => window.__recordingAttempts)) === 0);
 
   await p.getByRole('button', { name: 'Probe abspielen' }).tap();
-  await p.waitForFunction(() => document.getElementById('status').textContent.includes('Azan zuletzt'));
+  await p.waitForFunction(() => window.__recording && !window.__recording.paused);
   check('the explicit sound preview still starts one recording', (await audible(p)) === 1);
   await p.getByRole('button', { name: 'Probe abbrechen' }).tap();
   check('cancel pauses the preview and restores the play button',
@@ -366,39 +360,32 @@ await context.close();
 
 // ---------------------------------------------------------------- wake lock
 {
-  // Low Power Mode on iOS refuses the screen wake lock without a word, and a
-  // sleeping screen is a page that never notices the prayer. A display that
-  // looks healthy while that is true is the whole failure in miniature.
+  // Keep retrying a refused wake lock. Settings should have no status summary.
   const c = await browser.newContext({ timezoneId: 'America/New_York', locale: 'de-AT' });
   const p = await c.newPage();
   await p.addInitScript(spy);
   await p.addInitScript(() => {
+    window.__wakeLockRequests = 0;
     Object.defineProperty(navigator, 'wakeLock', {
       configurable: true,
       value: {
-        request: () =>
-          Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })),
+        request: async () => {
+          window.__wakeLockRequests += 1;
+          throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+        },
       },
     });
   });
-  await p.clock.install({ time: new Date('2026-08-01T11:05:55Z') });
+  await p.clock.install({ time: new Date('2026-08-01T10:00:00Z') });
   await p.goto(base);
   await p.getByRole('button', { name: 'Azan aktivieren' }).click();
-  await p.waitForSelector('#times .slot');
-  await p.clock.runFor(1000);
-
-  let reported = false;
-  try {
-    await p.waitForFunction(
-      () => document.getElementById('status').textContent.includes('Bildschirmsperre'),
-      undefined,
-      { timeout: 3000 },
-    );
-    reported = true;
-  } catch {
-    reported = false;
-  }
-  check('a refused wake lock is reported instead of swallowed', reported, (await p.textContent('#status')).trim());
+  await p.waitForFunction(() => window.__wakeLockRequests === 1);
+  await p.getByRole('button', { name: 'Einstellungen' }).click();
+  const settingsText = await p.locator('#settings').innerText();
+  check('settings have no source, coverage, wake-lock or last-played summary',
+    !/Quelle:|Zeiten bis|Bildschirmsperre aktiv|Azan zuletzt|Azan noch nie gespielt/.test(settingsText));
+  await p.clock.runFor(31_000);
+  check('a refused wake lock is retried', (await p.evaluate(() => window.__wakeLockRequests)) >= 2);
   await c.close();
 }
 
@@ -486,12 +473,7 @@ await context.close();
   await p.clock.setFixedTime(new Date('2026-10-05T10:00:00Z')); // 12:00 Vienna, 5 Oct
   await settle(p);
   check(
-    'a month that was not loaded at startup is fetched while running',
-    (await p.textContent('#status')).includes('Quelle'),
-    (await p.textContent('#status')).trim(),
-  );
-  check(
-    'times are shown for the later month',
+    'times for a month not loaded at startup are fetched and shown',
     (await p.locator('.slot').nth(2).textContent()).includes('12:48'),
   );
 

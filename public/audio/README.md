@@ -5,12 +5,10 @@
 | `adhan.mp3` | Duhr, Assr, Maghrib, Ishaa — and Fajr while no Fajr file exists | present, 3:09, supplied as an Islamisches Zentrum Wien recording |
 | `adhan-fajr.mp3` | Fajr — the one containing *aṣ-ṣalātu khayrun min an-nawm* | not present |
 
-`adhan-fajr.mp3` is optional. Without it Fajr uses `adhan.mp3` and the status
-bar says so.
+Fajr uses `adhan.mp3` when `adhan-fajr.mp3` is unavailable.
 
-If `adhan.mp3` is ever removed the app still announces every prayer with a
-short synthesised chime and flags it in the status bar — nothing breaks, the
-sound is just a placeholder.
+If `adhan.mp3` is unavailable, the app announces prayer times with a short
+synthesised chime and shows a notice in *Einstellungen*.
 
 ## Replacing a recording
 
