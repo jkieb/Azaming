@@ -88,7 +88,7 @@ noticed too late, and one the browser refused to play all look identical the
 next morning — and each needs a different fix. Working out which it was cost
 more time here than any of the fixes did, so the display now keeps the answer:
 
-- The status bar ends with **"Azan zuletzt …"**, remembered across reloads.
+- The status details in *Einstellungen* include **"Azan zuletzt …"**, remembered across reloads.
 - *Einstellungen → Verlauf* lists what became of each prayer the app saw pass:
   `01.08. 13:20  Duhr — verworfen, zu spät bemerkt (14 min zu spät)`. The four
   outcomes are *gespielt*, *stumm geschaltet*, *verworfen* and *Ton war
@@ -97,7 +97,7 @@ more time here than any of the fixes did, so the display now keeps the answer:
   to fail in silence, which is the worst possible way for it to fail: a locked
   screen suspends the page, so the prayer passes unnoticed and is then dropped
   as too old to call — while the display looks perfectly healthy. iOS refuses
-  the lock in Low Power Mode without a word, so the status bar says
+  the lock in Low Power Mode without a word, so the status in *Einstellungen* says
   *"Bildschirmsperre aktiv"* and the app keeps trying to take it back.
 
 ### iPad and iPhone
@@ -152,7 +152,7 @@ the fix never reaches the screen it was written for.
 The adhan itself is `public/audio/adhan.mp3`. A separate Fajr recording is
 optional — see [`public/audio/README.md`](public/audio/README.md). With no
 recording at all the app still announces every prayer, using a synthesised
-chime, and says so in the status bar.
+chime, and reports it in *Einstellungen*.
 
 ### Deployment
 

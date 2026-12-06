@@ -30,7 +30,7 @@ const SETTINGS_KEY = 'azaming.settings.v1';
 /** Set once the gate has been passed, so a reload never lands back on it. */
 const ARMED_KEY = 'azaming.armed.v1';
 
-/** Survives reloads, so the status bar can answer "did it play at all?". */
+/** Remembers the last playback across reloads. */
 const LAST_PLAYED_KEY = 'azaming.lastPlayed.v1';
 
 /** The record of what became of each prayer. See logEvent(). */
@@ -171,7 +171,7 @@ function ensureData(now, force = false) {
   loadData()
     .catch(() => {
       // Offline or a gap in the published data: the next attempt is a minute
-      // away, and the status bar already says what is missing.
+      // away, and the status in the settings already says what is missing.
     })
     .finally(() => {
       loading = false;
@@ -441,7 +441,7 @@ function buildSettingsUi() {
   });
 }
 
-/** Takes one message or several parts, which are set apart by a small star. */
+/** Updates the status details in the settings panel. */
 function setStatus(parts, kind = '') {
   const node = el('status');
   // The spaces between parts are dropped by the flex layout but keep the text
@@ -449,7 +449,7 @@ function setStatus(parts, kind = '') {
   const spans = [parts]
     .flat()
     .filter(Boolean)
-    .map((text) => Object.assign(document.createElement('span'), { className: 'status-part', textContent: text }));
+    .map((text) => Object.assign(document.createElement('span'), { textContent: text }));
   node.replaceChildren(...spans.flatMap((span, i) => (i ? [' ', span] : [span])));
   node.className = `status${kind ? ` is-${kind}` : ''}`;
 }

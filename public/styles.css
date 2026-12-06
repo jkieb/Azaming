@@ -344,29 +344,14 @@ button {
   color: var(--dial-ink);
 }
 
-.foot {
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--line);
-}
-
 .status {
   display: flex;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0;
+  gap: 0.25rem 1rem;
   color: var(--muted);
   font-size: 0.84rem;
-}
-
-.status-part + .status-part::before {
-  content: "";
-  display: inline-block;
-  width: 0.25rem;
-  height: 0.25rem;
-  margin: 0 0.7rem 0.15rem;
-  border-radius: 50%;
-  background: var(--gold);
-  vertical-align: middle;
 }
 
 .status.is-warn {
